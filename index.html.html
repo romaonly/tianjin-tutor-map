@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>天津家教任务地图演示版</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; font-family: "PingFang SC","Microsoft YaHei",Arial,sans-serif; background: #f5f7fb; color: #1f2937; }
+    body { display: flex; flex-direction: column; }
+
+    .topbar {
+      height: 64px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,.12);
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: .5px;
+    }
+    .brand-badge {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: rgba(255,255,255,.18);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      border: 1px solid rgba(255,255,255,.25);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .user-status {
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.18);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 14px;
+    }
+
+    .btn {
+      border: none;
+      outline: none;
+      cursor: pointer;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      transition: .2s ease;
+      font-weight: 600;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-light { background: #fff; color: #1f2937; }
+    .btn-light:hover { background: #f3f4f6; }
+    .btn-success { background: #10b981; color: #fff; }
+    .btn-success:hover { background: #059669; }
+    .btn-warning { background: #f59e0b; color: #fff; }
+    .btn-warning:hover { background: #d97706; }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .btn-danger:hover { background: #dc2626; }
+    .btn-secondary { background: #e5e7eb; color: #111827; }
+    .btn-secondary:hover { background: #d1d5db; }
+    .btn-sm { padding: 8px 10px; font-size: 13px; border-radius: 8px; }
+
+    .page {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 16px;
+      gap: 14px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 14px;
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 6px 20px rgba(17,24,39,.06);
+      border: 1px solid #eef2f7;
+    }
+    .stat-title { font-size: 13px; color: #6b7280; margin-bottom: 8px; }
+    .stat-value { font-size: 28px; font-weight: 800; color: #111827; }
+    .stat-sub { margin-top: 6px; font-size: 12px; color: #9ca3af; }
+
+    .main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 430px 1fr;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(17,24,39,.06);
+      border: 1px solid #eef2f7;
+    }
+
+    .filter-card {
+      padding: 16px;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    .field label {
+      font-size: 12px;
+      color: #6b7280;
+      font-weight: 600;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid #dbe2ea;
+      background: #fff;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      color: #111827;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 3px rgba(96,165,250,.15);
+    }
+    .textarea { min-height: 88px; resize: vertical; }
+
+    .filter-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .salary-range {
+      position: relative;
+      height: 74px;
+      border: 1px solid #dbe2ea;
+      background: #fff;
+      border-radius: 10px;
+      padding: 12px 12px 10px;
+    }
+    .salary-range-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #374151;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .salary-range-values {
+      color: #2563eb;
+      font-weight: 700;
+    }
+    .range-slider-wrap {
+      position: relative;
+      height: 30px;
+    }
+    .range-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 12px;
+      height: 6px;
+      background: #e5e7eb;
+      border-radius: 999px;
+    }
+    .range-fill {
+      position: absolute;
+      top: 12px;
+      height: 6px;
+      background: #2563eb;
+      border-radius: 999px;
+    }
+    .range-slider-wrap input[type="range"] {
+      position: absolute;
+      left: 0;
+      top: 4px;
+      width: 100%;
+      margin: 0;
+      background: none;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 20px;
+    }
+    .range-slider-wrap input[type="range"]::-webkit-slider-thumb {
+      pointer-events: auto;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid #2563eb;
+      box-shadow: 0 2px 8px rgba(37,99,235,.22);
+      cursor: pointer;
+    }
+    .range-slider-wrap input[type="range"]::-moz-range-thumb {
+      pointer-events: auto;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid #2563eb;
+      box-shadow: 0 2px 8px rgba(37,99,235,.22);
+      cursor: pointer;
+    }
+    .range-slider-wrap input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      background: transparent;
+      border: none;
+    }
+    .range-slider-wrap input[type="range"]::-moz-range-track {
+      height: 6px;
+      background: transparent;
+      border: none;
+    }
+    .salary-range-scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    .list-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .list-header {
+      padding: 16px 16px 10px 16px;
+      border-bottom: 1px solid #eef2f7;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .task-list {
+      padding: 12px;
+      overflow: auto;
+      flex: 1;
+    }
+
+    .task-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fff;
+      transition: .2s ease;
+      cursor: pointer;
+    }
+    .task-item:hover {
+      box-shadow: 0 8px 20px rgba(17,24,39,.08);
+      border-color: #cbd5e1;
+    }
+    .task-item.active {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+      background: #f8fbff;
+    }
+
+    .task-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .task-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
+      color: #111827;
+    }
+    .status-badge {
+      white-space: nowrap;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .status-open {
+      color: #047857;
+      background: #d1fae5;
+    }
+    .status-taken {
+      color: #92400e;
+      background: #fef3c7;
+    }
+
+    .task-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .tag {
+      font-size: 12px;
+      color: #334155;
+      background: #f1f5f9;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid #e2e8f0;
+    }
+    .task-desc {
+      font-size: 13px;
+      color: #4b5563;
+      line-height: 1.6;
+      margin-bottom: 10px;
+    }
+    .task-meta {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+      font-size: 13px;
+      color: #6b7280;
+      margin-bottom: 12px;
+    }
+    .task-meta strong { color: #374151; }
+    .task-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .map-card {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .map-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid #eef2f7;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .map-tips {
+      font-size: 13px;
+      color: #6b7280;
+    }
+    .map-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #map {
+      flex: 1;
+      min-height: 480px;
+      width: 100%;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15,23,42,.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-mask.show {
+      display: flex;
+    }
+    .modal {
+      width: 100%;
+      max-width: 460px;
+      background: #fff;
+      border-radius: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.18);
+      overflow: hidden;
+      animation: pop .18s ease;
+    }
+    .modal.large {
+      max-width: 980px;
+    }
+    @keyframes pop {
+      from { transform: translateY(6px) scale(.98); opacity: .8; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .modal-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid #eef2f7;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .modal-body {
+      padding: 18px;
+    }
+    .modal-footer {
+      padding: 16px 18px;
+      border-top: 1px solid #eef2f7;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #dbe2ea;
+      background: #f8fafc;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .tab-btn.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .admin-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 16px;
+      min-height: 520px;
+    }
+    .admin-side, .admin-main {
+      border: 1px solid #eef2f7;
+      border-radius: 14px;
+      background: #fff;
+      padding: 14px;
+      min-height: 0;
+    }
+    .admin-main {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .admin-table-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      border: 1px solid #eef2f7;
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #fff;
+    }
+    th, td {
+      border-bottom: 1px solid #eef2f7;
+      padding: 10px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      z-index: 1;
+      color: #374151;
+    }
+    .admin-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .admin-form-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: #6b7280;
+      margin-top: 6px;
+      line-height: 1.6;
+    }
+
+    .leaflet-popup-content {
+      margin: 12px 14px;
+      line-height: 1.6;
+      font-size: 13px;
+    }
+
+    @media (max-width: 1200px) {
+      .stats { grid-template-columns: repeat(2, minmax(180px, 1fr)); }
+      .main { grid-template-columns: 380px 1fr; }
+    }
+
+    @media (max-width: 900px) {
+      .main { grid-template-columns: 1fr; }
+      .left-panel { order: 2; }
+      .map-card { order: 1; min-height: 420px; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .admin-layout { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        height: auto;
+        padding: 12px;
+        align-items: flex-start;
+        gap: 10px;
+        flex-direction: column;
+      }
+      .topbar-right { width: 100%; }
+      .stats { grid-template-columns: 1fr; }
+      .filter-grid, .admin-form-grid { grid-template-columns: 1fr; }
+      .task-meta { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">📍</div>
+      <div>天津家教任务地图演示版</div>
+    </div>
+    <div class="topbar-right">
+      <div class="user-status" id="userStatus">未登录</div>
+      <div class="user-status" id="locationStatus">我的位置：未获取</div>
+      <button class="btn btn-light" id="locateMeBtn">定位到我</button>
+      <button class="btn btn-light" id="toggleTrackingBtn">开启实时定位</button>
+      <button class="btn btn-light" id="loginBtn">登录 / 注册</button>
+      <button class="btn btn-warning" id="adminBtn" style="display:none;">管理员面板</button>
+      <button class="btn btn-light" id="logoutBtn" style="display:none;">退出登录</button>
+    </div>
+  </header>
+
+  <div class="page">
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-title">任务总数</div>
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-sub">当前系统内全部家教任务</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">未接单</div>
+        <div class="stat-value" id="statOpen">0</div>
+        <div class="stat-sub">可立即接单的任务数量</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">已接单</div>
+        <div class="stat-value" id="statTaken">0</div>
+        <div class="stat-sub">已被用户接走的任务数量</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-title">当前筛选结果</div>
+        <div class="stat-value" id="statFiltered">0</div>
+        <div class="stat-sub">左侧列表与地图同步显示</div>
+      </div>
+    </section>
+
+    <section class="main">
+      <div class="left-panel">
+        <div class="card filter-card">
+          <div class="card-title">
+            <span>筛选条件</span>
+            <span style="font-size:12px;color:#6b7280;font-weight:500;">支持任务列表与地图联动</span>
+          </div>
+          <div class="filter-grid">
+            <div class="field full">
+              <label for="keyword">关键词</label>
+              <input class="input" id="keyword" placeholder="搜索标题 / 地址 / 备注 / 科目" />
+            </div>
+            <div class="field">
+              <label for="subject">科目</label>
+              <select class="select" id="subject">
+                <option value="">全部科目</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="grade">年级</label>
+              <select class="select" id="grade">
+                <option value="">全部年级</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label>时薪范围</label>
+              <div class="salary-range">
+                <div class="salary-range-top">
+                  <span>拖动选择范围</span>
+                  <span class="salary-range-values" id="salaryRangeText">40元/小时 - 400元/小时</span>
+                </div>
+                <div class="range-slider-wrap">
+                  <div class="range-track"></div>
+                  <div class="range-fill" id="rangeFill"></div>
+                  <input id="minPay" type="range" min="40" max="400" step="10" value="40" />
+                  <input id="maxPay" type="range" min="40" max="400" step="10" value="400" />
+                </div>
+                <div class="salary-range-scale">
+                  <span>40</span>
+                  <span>400</span>
+                </div>
+              </div>
+            </div>
+            <div class="field">
+              <label for="district">区域</label>
+              <select class="select" id="district">
+                <option value="">全部区域</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="statusFilter">状态</label>
+              <select class="select" id="statusFilter">
+                <option value="">全部状态</option>
+                <option value="未接">只看未接</option>
+                <option value="已接">只看已接</option>
+              </select>
+            </div>
+          </div>
+          <div class="filter-actions">
+            <button class="btn btn-primary btn-sm" id="applyFilterBtn">应用筛选</button>
+            <button class="btn btn-secondary btn-sm" id="resetFilterBtn">重置筛选</button>
+          </div>
+        </div>
+
+        <div class="card list-card">
+          <div class="list-header">
+            <div class="card-title" style="margin-bottom:0;">家教任务列表</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-secondary btn-sm" id="reloadTasksBtn">刷新数据</button>
+              <div style="font-size:13px;color:#6b7280;" id="listCountText">共 0 条</div>
+            </div>
+          </div>
+          <div class="task-list" id="taskList"></div>
+        </div>
+      </div>
+
+      <div class="card map-card">
+        <div class="map-header">
+          <div>
+            <div class="card-title" style="margin-bottom:4px;">天津任务地图</div>
+            <div class="map-tips">点击左侧“定位”可飞到地图对应点位；点击地图点位可查看详情并高亮列表。</div>
+          </div>
+          <div class="map-actions">
+            <button class="btn btn-secondary btn-sm" id="showAllOnMapBtn">查看全部点位</button>
+            <button class="btn btn-primary btn-sm" id="drawLinesBtn">连线当前位置</button>
+            <button class="btn btn-secondary btn-sm" id="clearLinesBtn">清除连线</button>
+          </div>
+        </div>
+        <div id="map"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal-mask" id="authModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">登录 / 注册</div>
+        <button class="btn btn-secondary btn-sm" id="closeAuthModalBtn">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="loginPanel">登录</button>
+          <button class="tab-btn" data-tab="registerPanel">注册</button>
+        </div>
+
+        <div class="tab-panel active" id="loginPanel">
+          <div class="field">
+            <label>用户名</label>
+            <input class="input" id="loginUsername" placeholder="请输入用户名" />
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label>密码</label>
+            <input class="input" id="loginPassword" type="password" placeholder="请输入密码" />
+          </div>
+          <div class="hint">
+            预置账号：管理员 admin / admin123；普通用户 demo / demo123
+          </div>
+        </div>
+
+        <div class="tab-panel" id="registerPanel">
+          <div class="field">
+            <label>用户名</label>
+            <input class="input" id="registerUsername" placeholder="请输入新用户名" />
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label>密码</label>
+            <input class="input" id="registerPassword" type="password" placeholder="请输入密码" />
+          </div>
+          <div class="field" style="margin-top:12px;">
+            <label>确认密码</label>
+            <input class="input" id="registerConfirmPassword" type="password" placeholder="请再次输入密码" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="submitAuthBtn">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-mask" id="adminModal">
+    <div class="modal large">
+      <div class="modal-header">
+        <div class="modal-title">管理员面板</div>
+        <button class="btn btn-secondary btn-sm" id="closeAdminModalBtn">关闭</button>
+      </div>
+      <div class="modal-body">
+        <div class="admin-layout">
+          <div class="admin-side">
+            <div class="card-title">发布新家教单</div>
+            <div class="admin-form-grid">
+              <div class="field full">
+                <label>标题</label>
+                <input class="input" id="adminTitle" placeholder="如：南开区初二数学一对一" />
+              </div>
+              <div class="field">
+                <label>科目</label>
+                <input class="input" id="adminSubject" placeholder="如：数学" />
+              </div>
+              <div class="field">
+                <label>年级</label>
+                <input class="input" id="adminGrade" placeholder="如：初二" />
+              </div>
+              <div class="field">
+                <label>区域</label>
+                <input class="input" id="adminDistrict" placeholder="如：南开区" />
+              </div>
+              <div class="field">
+                <label>时薪</label>
+                <input class="input" id="adminPay" type="number" min="0" placeholder="如：220" />
+              </div>
+              <div class="field full">
+                <label>详细地址</label>
+                <input class="input" id="adminAddress" placeholder="请输入详细地址" />
+              </div>
+              <div class="field">
+                <label>纬度 lat</label>
+                <input class="input" id="adminLat" type="number" step="any" placeholder="如：39.138" />
+              </div>
+              <div class="field">
+                <label>经度 lng</label>
+                <input class="input" id="adminLng" type="number" step="any" placeholder="如：117.168" />
+              </div>
+              <div class="field full">
+                <label>备注</label>
+                <textarea class="textarea" id="adminRemark" placeholder="请输入备注"></textarea>
+              </div>
+            </div>
+            <div class="filter-actions">
+              <button class="btn btn-primary btn-sm" id="addTaskBtn">发布任务</button>
+              <button class="btn btn-secondary btn-sm" id="clearAdminFormBtn">清空表单</button>
+            </div>
+            <div class="hint">
+              新增任务后会立即写入 localStorage，并同步刷新左侧列表与地图点位。
+            </div>
+          </div>
+
+          <div class="admin-main">
+            <div class="card-title" style="margin-bottom:12px;">
+              <span>全部任务管理</span>
+              <span style="font-size:12px;color:#6b7280;font-weight:500;">支持删除与重置状态</span>
+            </div>
+            <div class="admin-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>标题</th>
+                    <th>科目</th>
+                    <th>年级</th>
+                    <th>区域</th>
+                    <th>时薪</th>
+                    <th>状态</th>
+                    <th>接单人</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="adminTaskTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="closeAdminFooterBtn">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        USERS: 'tj_tutor_users',
+        CURRENT_USER: 'tj_tutor_current_user',
+        TASKS: 'tj_tutor_tasks'
+      };
+
+      const DEFAULT_USERS = [
+        { username: 'admin', password: 'admin123', role: 'admin' },
+        { username: 'demo', password: 'demo123', role: 'user' }
+      ];
+
+      const DEFAULT_TASKS = [
+        {
+          id: createId(),
+          title: '南开区初二数学提分辅导',
+          subject: '数学',
+          grade: '初二',
+          district: '南开区',
+          pay: 220,
+          address: '天津市南开区长江道地铁站附近小区',
+          status: '未接',
+          createdAt: '2025-01-10 18:30',
+          takenBy: '',
+          remark: '学生基础中等，想提升函数和几何，周末下午优先。',
+          lat: 39.1338,
+          lng: 117.1576
+        },
+        {
+          id: createId(),
+          title: '和平区高一英语口语陪练',
+          subject: '英语',
+          grade: '高一',
+          district: '和平区',
+          pay: 260,
+          address: '天津市和平区滨江道商圈附近',
+          status: '未接',
+          createdAt: '2025-01-11 10:00',
+          takenBy: '',
+          remark: '重点提升口语表达和听力，要求发音标准。',
+          lat: 39.1245,
+          lng: 117.2009
+        },
+        {
+          id: createId(),
+          title: '河西区小学五年级语文阅读写作',
+          subject: '语文',
+          grade: '五年级',
+          district: '河西区',
+          pay: 180,
+          address: '天津市河西区文化中心附近',
+          status: '已接',
+          createdAt: '2025-01-09 15:20',
+          takenBy: 'demo',
+          remark: '家长重视作文与阅读理解，孩子配合度较高。',
+          lat: 39.1019,
+          lng: 117.2222
+        },
+        {
+          id: createId(),
+          title: '河东区高三物理冲刺辅导',
+          subject: '物理',
+          grade: '高三',
+          district: '河东区',
+          pay: 300,
+          address: '天津市河东区万达广场附近',
+          status: '未接',
+          createdAt: '2025-01-12 09:40',
+          takenBy: '',
+          remark: '目标高考提分，主要查漏补缺，要求经验丰富。',
+          lat: 39.1281,
+          lng: 117.2528
+        },
+        {
+          id: createId(),
+          title: '西青区初一化学启蒙预科',
+          subject: '化学',
+          grade: '初一',
+          district: '西青区',
+          pay: 200,
+          address: '天津市西青区大学城附近住宅',
+          status: '未接',
+          createdAt: '2025-01-08 19:10',
+          takenBy: '',
+          remark: '提前衔接初中理科思维，偏兴趣培养。',
+          lat: 39.0795,
+          lng: 117.0129
+        },
+        {
+          id: createId(),
+          title: '津南区六年级全科作业陪伴',
+          subject: '全科',
+          grade: '六年级',
+          district: '津南区',
+          pay: 170,
+          address: '天津市津南区咸水沽镇附近',
+          status: '已接',
+          createdAt: '2025-01-07 17:45',
+          takenBy: 'demo',
+          remark: '主要是日常作业督导与学习习惯培养。',
+          lat: 38.9851,
+          lng: 117.3850
+        }
+      ];
+
+      const state = {
+        tasks: [],
+        filteredTasks: [],
+        currentUser: null,
+        activeTaskId: null,
+        map: null,
+        markers: new Map(),
+        myLocation: null,
+        myLocationMarker: null,
+        myAccuracyCircle: null,
+        watchId: null,
+        isTracking: false,
+        lineLayers: []
+      };
+
+      const els = {
+        userStatus: document.getElementById('userStatus'),
+        locationStatus: document.getElementById('locationStatus'),
+        loginBtn: document.getElementById('loginBtn'),
+        logoutBtn: document.getElementById('logoutBtn'),
+        adminBtn: document.getElementById('adminBtn'),
+        locateMeBtn: document.getElementById('locateMeBtn'),
+        toggleTrackingBtn: document.getElementById('toggleTrackingBtn'),
+        showAllOnMapBtn: document.getElementById('showAllOnMapBtn'),
+        drawLinesBtn: document.getElementById('drawLinesBtn'),
+        clearLinesBtn: document.getElementById('clearLinesBtn'),
+        reloadTasksBtn: document.getElementById('reloadTasksBtn'),
+
+        statTotal: document.getElementById('statTotal'),
+        statOpen: document.getElementById('statOpen'),
+        statTaken: document.getElementById('statTaken'),
+        statFiltered: document.getElementById('statFiltered'),
+
+        keyword: document.getElementById('keyword'),
+        subject: document.getElementById('subject'),
+        grade: document.getElementById('grade'),
+        minPay: document.getElementById('minPay'),
+        maxPay: document.getElementById('maxPay'),
+        salaryRangeText: document.getElementById('salaryRangeText'),
+        rangeFill: document.getElementById('rangeFill'),
+        district: document.getElementById('district'),
+        statusFilter: document.getElementById('statusFilter'),
+        applyFilterBtn: document.getElementById('applyFilterBtn'),
+        resetFilterBtn: document.getElementById('resetFilterBtn'),
+
+        taskList: document.getElementById('taskList'),
+        listCountText: document.getElementById('listCountText'),
+
+        authModal: document.getElementById('authModal'),
+        closeAuthModalBtn: document.getElementById('closeAuthModalBtn'),
+        submitAuthBtn: document.getElementById('submitAuthBtn'),
+        loginUsername: document.getElementById('loginUsername'),
+        loginPassword: document.getElementById('loginPassword'),
+        registerUsername: document.getElementById('registerUsername'),
+        registerPassword: document.getElementById('registerPassword'),
+        registerConfirmPassword: document.getElementById('registerConfirmPassword'),
+
+        adminModal: document.getElementById('adminModal'),
+        closeAdminModalBtn: document.getElementById('closeAdminModalBtn'),
+        closeAdminFooterBtn: document.getElementById('closeAdminFooterBtn'),
+        adminTaskTableBody: document.getElementById('adminTaskTableBody'),
+        addTaskBtn: document.getElementById('addTaskBtn'),
+        clearAdminFormBtn: document.getElementById('clearAdminFormBtn'),
+        adminTitle: document.getElementById('adminTitle'),
+        adminSubject: document.getElementById('adminSubject'),
+        adminGrade: document.getElementById('adminGrade'),
+        adminDistrict: document.getElementById('adminDistrict'),
+        adminPay: document.getElementById('adminPay'),
+        adminAddress: document.getElementById('adminAddress'),
+        adminLat: document.getElementById('adminLat'),
+        adminLng: document.getElementById('adminLng'),
+        adminRemark: document.getElementById('adminRemark')
+      };
+
+      let currentAuthTab = 'loginPanel';
+
+      function createId() {
+        return 'task_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+
+      function initStorage() {
+        if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
+          localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(DEFAULT_USERS));
+        }
+        if (!localStorage.getItem(STORAGE_KEYS.TASKS)) {
+          localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(DEFAULT_TASKS));
+        }
+      }
+
+      function getUsers() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function setUsers(users) {
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+      }
+
+      function getTasks() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEYS.TASKS) || '[]');
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function setTasks(tasks) {
+        localStorage.setItem(STORAGE_KEYS.TASKS, JSON.stringify(tasks));
+      }
+
+      function getCurrentUser() {
+        try {
+          return JSON.parse(localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || 'null');
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function setCurrentUser(user) {
+        if (user) {
+          localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+        }
+      }
+
+      function reloadTasksFromStorage(options) {
+        const opts = options || {};
+        const keepActive = opts.keepActive !== false;
+
+        state.tasks = getTasks();
+
+        if (keepActive && state.activeTaskId && !state.tasks.some(t => t.id === state.activeTaskId)) {
+          state.activeTaskId = null;
+        }
+
+        renderFilterOptions();
+        applyFilters();
+        renderAdminTable();
+      }
+
+      function bindStorageSync() {
+        window.addEventListener('storage', function (e) {
+          if (e.key !== STORAGE_KEYS.TASKS) return;
+          reloadTasksFromStorage({ keepActive: true });
+        });
+      }
+
+      function initMap() {
+        state.map = L.map('map', {
+          zoomControl: true
+        }).setView([39.1250, 117.1900], 12);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png', {
+          maxZoom: 20,
+          attribution: '&copy; OpenStreetMap contributors, HOT'
+        }).addTo(state.map);
+      }
+
+      function getMarkerIcon(status, active) {
+        const color = status === '已接' ? '#f59e0b' : '#10b981';
+        const border = active ? '#2563eb' : '#ffffff';
+        const size = active ? 20 : 16;
+
+        return L.divIcon({
+          className: '',
+          html: `
+            <div style="
+              width:${size}px;
+              height:${size}px;
+              border-radius:50%;
+              background:${color};
+              border:3px solid ${border};
+              box-shadow:0 4px 10px rgba(0,0,0,.18);
+            "></div>
+          `,
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2],
+          popupAnchor: [0, -10]
+        });
+      }
+
+      function getMyLocationIcon() {
+        return L.divIcon({
+          className: '',
+          html: `
+            <div style="position:relative;width:22px;height:22px;">
+              <div style="
+                position:absolute;left:50%;top:50%;
+                width:22px;height:22px;border-radius:50%;
+                background:rgba(37,99,235,.22);
+                transform:translate(-50%,-50%);
+              "></div>
+              <div style="
+                position:absolute;left:50%;top:50%;
+                width:12px;height:12px;border-radius:50%;
+                background:#2563eb;border:2px solid #fff;
+                box-shadow:0 4px 10px rgba(37,99,235,.35);
+                transform:translate(-50%,-50%);
+              "></div>
+            </div>
+          `,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11],
+          popupAnchor: [0, -12]
+        });
+      }
+
+      function buildPopupHtml(task) {
+        const distanceHtml = state.myLocation
+          ? `<div><strong>距离我：</strong>${formatDistance(getDistanceMeters(state.myLocation.lat, state.myLocation.lng, task.lat, task.lng))}</div>`
+          : '';
+
+        const contactHtml = task.contactName || task.contactPhone || task.lessonTime
+          ? `
+            <div style="margin-top:6px;padding-top:6px;border-top:1px dashed #e5e7eb;">
+              ${task.contactName ? `<div><strong>联系人：</strong>${escapeHtml(task.contactName)}</div>` : ''}
+              ${task.contactPhone ? `<div><strong>电话：</strong>${escapeHtml(task.contactPhone)}</div>` : ''}
+              ${task.lessonTime ? `<div><strong>上课时间：</strong>${escapeHtml(task.lessonTime)}</div>` : ''}
+            </div>
+          `
+          : '';
+
+        return `
+          <div style="min-width:220px;">
+            <div style="font-size:15px;font-weight:700;margin-bottom:6px;color:#111827;">${escapeHtml(task.title)}</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+              <span style="font-size:12px;background:#eff6ff;color:#1d4ed8;padding:3px 8px;border-radius:999px;">${escapeHtml(task.subject)}</span>
+              <span style="font-size:12px;background:#f8fafc;color:#334155;padding:3px 8px;border-radius:999px;">${escapeHtml(task.grade)}</span>
+              <span style="font-size:12px;background:${task.status === '已接' ? '#fef3c7' : '#d1fae5'};color:${task.status === '已接' ? '#92400e' : '#047857'};padding:3px 8px;border-radius:999px;">${task.status}</span>
+            </div>
+            <div><strong>区域：</strong>${escapeHtml(task.district)}</div>
+            <div><strong>时薪：</strong>${Number(task.pay)}元/小时</div>
+            <div><strong>地址：</strong>${escapeHtml(task.address)}</div>
+            <div><strong>发布时间：</strong>${escapeHtml(task.createdAt)}</div>
+            <div><strong>接单人：</strong>${task.takenBy ? escapeHtml(task.takenBy) : '暂无'}</div>
+            ${distanceHtml}
+            <div style="margin-top:6px;"><strong>备注：</strong>${escapeHtml(task.remark || '暂无')}</div>
+            ${contactHtml}
+          </div>
+        `;
+      }
+
+      function renderMapMarkers(tasks) {
+        state.markers.forEach(marker => state.map.removeLayer(marker));
+        state.markers.clear();
+
+        tasks.forEach(task => {
+          const marker = L.marker([task.lat, task.lng], {
+            icon: getMarkerIcon(task.status, task.id === state.activeTaskId)
+          }).addTo(state.map);
+
+          marker.bindPopup(buildPopupHtml(task));
+
+          marker.on('click', () => {
+            setActiveTask(task.id, true);
+          });
+
+          state.markers.set(task.id, marker);
+        });
+
+        renderMyLocationLayer();
+      }
+
+      function renderMyLocationLayer() {
+        if (!state.map) return;
+
+        if (state.myLocationMarker) {
+          state.map.removeLayer(state.myLocationMarker);
+          state.myLocationMarker = null;
+        }
+        if (state.myAccuracyCircle) {
+          state.map.removeLayer(state.myAccuracyCircle);
+          state.myAccuracyCircle = null;
+        }
+
+        if (!state.myLocation) return;
+
+        state.myLocationMarker = L.marker([state.myLocation.lat, state.myLocation.lng], {
+          icon: getMyLocationIcon()
+        }).addTo(state.map);
+
+        state.myLocationMarker.bindPopup(`
+          <div style="min-width:180px;">
+            <div style="font-size:15px;font-weight:700;color:#111827;margin-bottom:6px;">我的位置</div>
+            <div><strong>纬度：</strong>${state.myLocation.lat.toFixed(6)}</div>
+            <div><strong>经度：</strong>${state.myLocation.lng.toFixed(6)}</div>
+            <div><strong>精度：</strong>约 ${Math.round(state.myLocation.accuracy || 0)} 米</div>
+          </div>
+        `);
+
+        if (state.myLocation.accuracy) {
+          state.myAccuracyCircle = L.circle([state.myLocation.lat, state.myLocation.lng], {
+            radius: state.myLocation.accuracy,
+            color: '#2563eb',
+            weight: 1,
+            fillColor: '#60a5fa',
+            fillOpacity: 0.12
+          }).addTo(state.map);
+        }
+      }
+
+      function clearLines() {
+        state.lineLayers.forEach(layer => {
+          if (state.map.hasLayer(layer)) {
+            state.map.removeLayer(layer);
+          }
+        });
+        state.lineLayers = [];
+      }
+
+      function drawLinesToTasks() {
+        if (!state.myLocation) {
+          alert('请先获取我的位置后再连线');
+          return;
+        }
+
+        if (!state.filteredTasks.length) {
+          alert('当前没有可连线的任务');
+          return;
+        }
+
+        clearLines();
+
+        const sortedTasks = state.filteredTasks.slice().sort((a, b) => {
+          const da = getDistanceMeters(state.myLocation.lat, state.myLocation.lng, a.lat, a.lng);
+          const db = getDistanceMeters(state.myLocation.lat, state.myLocation.lng, b.lat, b.lng);
+          return da - db;
+        });
+
+        sortedTasks.forEach((task, index) => {
+          const distance = getDistanceMeters(state.myLocation.lat, state.myLocation.lng, task.lat, task.lng);
+          const line = L.polyline(
+            [
+              [state.myLocation.lat, state.myLocation.lng],
+              [task.lat, task.lng]
+            ],
+            {
+              color: task.status === '已接' ? '#f59e0b' : '#2563eb',
+              weight: index === 0 ? 5 : 3,
+              opacity: index === 0 ? 0.9 : 0.45,
+              dashArray: index === 0 ? '' : '8, 8'
+            }
+          ).addTo(state.map);
+
+          line.bindPopup(`
+            <div style="min-width:180px;">
+              <div style="font-size:14px;font-weight:700;margin-bottom:6px;">路线连线</div>
+              <div><strong>任务：</strong>${escapeHtml(task.title)}</div>
+              <div><strong>距离：</strong>${formatDistance(distance)}</div>
+              <div><strong>状态：</strong>${escapeHtml(task.status)}</div>
+            </div>
+          `);
+
+          state.lineLayers.push(line);
+        });
+
+        fitAllOnMap();
+      }
+
+      function renderTaskList(tasks) {
+        els.taskList.innerHTML = '';
+
+        if (!tasks.length) {
+          els.taskList.innerHTML = '<div class="empty">暂无符合筛选条件的家教任务</div>';
+          els.listCountText.textContent = '共 0 条';
+          return;
+        }
+
+        const displayTasks = tasks.slice().sort((a, b) => {
+          if (!state.myLocation) return 0;
+          const da = getDistanceMeters(state.myLocation.lat, state.myLocation.lng, a.lat, a.lng);
+          const db = getDistanceMeters(state.myLocation.lat, state.myLocation.lng, b.lat, b.lng);
+          return da - db;
+        });
+
+        const frag = document.createDocumentFragment();
+
+        displayTasks.forEach(task => {
+          const distanceText = state.myLocation
+            ? formatDistance(getDistanceMeters(state.myLocation.lat, state.myLocation.lng, task.lat, task.lng))
+            : '未定位';
+
+          const item = document.createElement('div');
+          item.className = 'task-item' + (task.id === state.activeTaskId ? ' active' : '');
+          item.dataset.id = task.id;
+
+          item.innerHTML = `
+            <div class="task-top">
+              <div class="task-title">${escapeHtml(task.title)}</div>
+              <div class="status-badge ${task.status === '已接' ? 'status-taken' : 'status-open'}">${task.status}</div>
+            </div>
+            <div class="task-tags">
+              <span class="tag">${escapeHtml(task.subject)}</span>
+              <span class="tag">${escapeHtml(task.grade)}</span>
+              <span class="tag">${escapeHtml(task.district)}</span>
+              <span class="tag">${Number(task.pay)}元/小时</span>
+              <span class="tag">距我：${distanceText}</span>
+            </div>
+            <div class="task-desc">${escapeHtml(task.remark || '暂无备注')}</div>
+            <div class="task-meta">
+              <div><strong>地址：</strong>${escapeHtml(task.address)}</div>
+              <div><strong>发布时间：</strong>${escapeHtml(task.createdAt)}</div>
+              <div><strong>接单人：</strong>${task.takenBy ? escapeHtml(task.takenBy) : '暂无'}</div>
+              <div><strong>坐标：</strong>${task.lat}, ${task.lng}</div>
+            </div>
+            <div class="task-actions">
+              <button class="btn btn-primary btn-sm locate-btn" data-id="${task.id}">定位</button>
+              <button class="btn ${task.status === '已接' ? 'btn-secondary' : 'btn-success'} btn-sm order-btn" data-id="${task.id}">
+                ${task.status === '已接' ? '查看位置' : '接单'}
+              </button>
+            </div>
+          `;
+
+          item.addEventListener('click', function (e) {
+            if (e.target.closest('button')) return;
+            setActiveTask(task.id, false);
+          });
+
+          frag.appendChild(item);
+        });
+
+        els.taskList.appendChild(frag);
+        els.listCountText.textContent = '共 ' + displayTasks.length + ' 条';
+      }
+
+      function renderStats() {
+        const total = state.tasks.length;
+        const open = state.tasks.filter(t => t.status === '未接').length;
+        const taken = state.tasks.filter(t => t.status === '已接').length;
+        const filtered = state.filteredTasks.length;
+
+        els.statTotal.textContent = total;
+        els.statOpen.textContent = open;
+        els.statTaken.textContent = taken;
+        els.statFiltered.textContent = filtered;
+      }
+
+      function renderUserState() {
+        if (state.currentUser) {
+          els.userStatus.textContent = '当前用户：' + state.currentUser.username + (state.currentUser.role === 'admin' ? '（管理员）' : '');
+          els.loginBtn.style.display = 'none';
+          els.logoutBtn.style.display = 'inline-block';
+          els.adminBtn.style.display = state.currentUser.role === 'admin' ? 'inline-block' : 'none';
+        } else {
+          els.userStatus.textContent = '未登录';
+          els.loginBtn.style.display = 'inline-block';
+          els.logoutBtn.style.display = 'none';
+          els.adminBtn.style.display = 'none';
+        }
+      }
+
+      function renderLocationStatus() {
+        if (!state.myLocation) {
+          els.locationStatus.textContent = '我的位置：未获取';
+        } else {
+          els.locationStatus.textContent = '我的位置：' + state.myLocation.lat.toFixed(5) + ', ' + state.myLocation.lng.toFixed(5);
+        }
+        els.toggleTrackingBtn.textContent = state.isTracking ? '关闭实时定位' : '开启实时定位';
+      }
+
+      function renderSalaryRange() {
+        let min = Number(els.minPay.value);
+        let max = Number(els.maxPay.value);
+
+        if (min > max) {
+          const temp = min;
+          min = max;
+          max = temp;
+          els.minPay.value = min;
+          els.maxPay.value = max;
+        }
+
+        els.salaryRangeText.textContent = min + '元/小时 - ' + max + '元/小时';
+
+        const minLimit = Number(els.minPay.min);
+        const maxLimit = Number(els.minPay.max);
+        const left = ((min - minLimit) / (maxLimit - minLimit)) * 100;
+        const right = ((max - minLimit) / (maxLimit - minLimit)) * 100;
+
+        els.rangeFill.style.left = left + '%';
+        els.rangeFill.style.width = (right - left) + '%';
+      }
+
+      function renderFilterOptions() {
+        const tasks = state.tasks;
+        const subjects = unique(tasks.map(t => t.subject));
+        const grades = unique(tasks.map(t => t.grade));
+        const districts = unique(tasks.map(t => t.district));
+
+        fillSelect(els.subject, subjects, '全部科目');
+        fillSelect(els.grade, grades, '全部年级');
+        fillSelect(els.district, districts, '全部区域');
+      }
+
+      function fillSelect(selectEl, options, defaultText) {
+        const currentValue = selectEl.value;
+        selectEl.innerHTML = '';
+        const defaultOption = document.createElement('option');
+        defaultOption.value = '';
+        defaultOption.textContent = defaultText;
+        selectEl.appendChild(defaultOption);
+
+        options.forEach(opt => {
+          const option = document.createElement('option');
+          option.value = opt;
+          option.textContent = opt;
+          selectEl.appendChild(option);
+        });
+
+        selectEl.value = options.includes(currentValue) ? currentValue : '';
+      }
+
+      function unique(arr) {
+        return [...new Set(arr.filter(Boolean))];
+      }
+
+      function getFilters() {
+        const minValue = Number(els.minPay.value);
+        const maxValue = Number(els.maxPay.value);
+        const minLimit = Number(els.minPay.min);
+        const maxLimit = Number(els.maxPay.max);
+
+        return {
+          keyword: els.keyword.value.trim().toLowerCase(),
+          subject: els.subject.value,
+          grade: els.grade.value,
+          minPay: minValue > minLimit ? minValue : null,
+          maxPay: maxValue < maxLimit ? maxValue : null,
+          district: els.district.value,
+          status: els.statusFilter.value
+        };
+      }
+
+      function applyFilters() {
+        const filters = getFilters();
+        state.filteredTasks = state.tasks.filter(task => {
+          const text = [task.title, task.subject, task.grade, task.district, task.address, task.remark]
+            .join(' ')
+            .toLowerCase();
+
+          if (filters.keyword && !text.includes(filters.keyword)) return false;
+          if (filters.subject && task.subject !== filters.subject) return false;
+          if (filters.grade && task.grade !== filters.grade) return false;
+          if (filters.district && task.district !== filters.district) return false;
+          if (filters.status && task.status !== filters.status) return false;
+          if (filters.minPay !== null && Number(task.pay) < filters.minPay) return false;
+          if (filters.maxPay !== null && Number(task.pay) > filters.maxPay) return false;
+
+          return true;
+        });
+
+        if (state.activeTaskId && !state.filteredTasks.some(t => t.id === state.activeTaskId)) {
+          state.activeTaskId = null;
+        }
+
+        clearLines();
+        renderTaskList(state.filteredTasks);
+        renderMapMarkers(state.filteredTasks);
+        renderStats();
+      }
+
+      function resetFilters() {
+        els.keyword.value = '';
+        els.subject.value = '';
+        els.grade.value = '';
+        els.minPay.value = '40';
+        els.maxPay.value = '400';
+        els.district.value = '';
+        els.statusFilter.value = '';
+        renderSalaryRange();
+        applyFilters();
+      }
+
+      function setActiveTask(taskId, openPopup) {
+        state.activeTaskId = taskId;
+        renderTaskList(state.filteredTasks);
+        renderMapMarkers(state.filteredTasks);
+
+        const task = state.filteredTasks.find(t => t.id === taskId) || state.tasks.find(t => t.id === taskId);
+        if (!task) return;
+
+        const marker = state.markers.get(task.id);
+        if (marker) {
+          state.map.flyTo([task.lat, task.lng], 15, { duration: 0.8 });
+          if (openPopup) marker.openPopup();
+        }
+
+        const activeEl = document.querySelector('.task-item[data-id="' + taskId + '"]');
+        if (activeEl) {
+          activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+
+      function handleTaskListActions(e) {
+        const locateBtn = e.target.closest('.locate-btn');
+        const orderBtn = e.target.closest('.order-btn');
+
+        if (locateBtn) {
+          const id = locateBtn.dataset.id;
+          setActiveTask(id, true);
+          return;
+        }
+
+        if (orderBtn) {
+          const id = orderBtn.dataset.id;
+          const task = state.tasks.find(t => t.id === id);
+          if (!task) return;
+
+          if (task.status === '已接') {
+            setActiveTask(id, true);
+            return;
+          }
+
+          if (!state.currentUser) {
+            openAuthModal('loginPanel');
+            alert('请先登录后再接单');
+            return;
+          }
+
+          if (state.currentUser.role === 'admin') {
+            alert('管理员账号仅用于管理演示，请使用普通用户接单，或注册新用户体验');
+            return;
+          }
+
+          task.status = '已接';
+          task.takenBy = state.currentUser.username;
+          setTasks(state.tasks);
+          applyFilters();
+          renderAdminTable();
+          setActiveTask(id, true);
+          alert('接单成功，已记录接单人：' + state.currentUser.username);
+        }
+      }
+
+      function openAuthModal(tabId) {
+        els.authModal.classList.add('show');
+        switchAuthTab(tabId || 'loginPanel');
+      }
+
+      function closeAuthModal() {
+        els.authModal.classList.remove('show');
+      }
+
+      function switchAuthTab(tabId) {
+        currentAuthTab = tabId;
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabId);
+        });
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('active', panel.id === tabId);
+        });
+      }
+
+      function submitAuth() {
+        if (currentAuthTab === 'loginPanel') {
+          const username = els.loginUsername.value.trim();
+          const password = els.loginPassword.value.trim();
+
+          if (!username || !password) {
+            alert('请输入用户名和密码');
+            return;
+          }
+
+          const users = getUsers();
+          const user = users.find(u => u.username === username && u.password === password);
+          if (!user) {
+            alert('用户名或密码错误');
+            return;
+          }
+
+          state.currentUser = { username: user.username, role: user.role };
+          setCurrentUser(state.currentUser);
+          renderUserState();
+          closeAuthModal();
+          alert('登录成功，欢迎你：' + user.username);
+          return;
+        }
+
+        const username = els.registerUsername.value.trim();
+        const password = els.registerPassword.value.trim();
+        const confirmPassword = els.registerConfirmPassword.value.trim();
+
+        if (!username || !password || !confirmPassword) {
+          alert('请完整填写注册信息');
+          return;
+        }
+        if (password !== confirmPassword) {
+          alert('两次输入的密码不一致');
+          return;
+        }
+        if (password.length < 4) {
+          alert('密码长度至少 4 位');
+          return;
+        }
+
+        const users = getUsers();
+        if (users.some(u => u.username === username)) {
+          alert('用户名已存在，请更换');
+          return;
+        }
+
+        const newUser = { username, password, role: 'user' };
+        users.push(newUser);
+        setUsers(users);
+
+        state.currentUser = { username, role: 'user' };
+        setCurrentUser(state.currentUser);
+        renderUserState();
+        closeAuthModal();
+        alert('注册成功，已自动登录');
+      }
+
+      function logout() {
+        state.currentUser = null;
+        setCurrentUser(null);
+        renderUserState();
+        alert('已退出登录');
+      }
+
+      function openAdminModal() {
+        if (!state.currentUser || state.currentUser.role !== 'admin') {
+          alert('仅管理员可访问');
+          return;
+        }
+        renderAdminTable();
+        els.adminModal.classList.add('show');
+      }
+
+      function closeAdminModal() {
+        els.adminModal.classList.remove('show');
+      }
+
+      function renderAdminTable() {
+        const tbody = els.adminTaskTableBody;
+        tbody.innerHTML = '';
+
+        if (!state.tasks.length) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#6b7280;">暂无任务</td></tr>';
+          return;
+        }
+
+        state.tasks.forEach(task => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${escapeHtml(task.title)}</td>
+            <td>${escapeHtml(task.subject)}</td>
+            <td>${escapeHtml(task.grade)}</td>
+            <td>${escapeHtml(task.district)}</td>
+            <td>${Number(task.pay)}元/小时</td>
+            <td>${escapeHtml(task.status)}</td>
+            <td>${task.takenBy ? escapeHtml(task.takenBy) : '暂无'}</td>
+            <td>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-warning btn-sm reset-task-btn" data-id="${task.id}">重置状态</button>
+                <button class="btn btn-danger btn-sm delete-task-btn" data-id="${task.id}">删除</button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function addTaskFromAdmin() {
+        const title = els.adminTitle.value.trim();
+        const subject = els.adminSubject.value.trim();
+        const grade = els.adminGrade.value.trim();
+        const district = els.adminDistrict.value.trim();
+        const pay = Number(els.adminPay.value);
+        const address = els.adminAddress.value.trim();
+        const lat = Number(els.adminLat.value);
+        const lng = Number(els.adminLng.value);
+        const remark = els.adminRemark.value.trim();
+
+        if (!title || !subject || !grade || !district || !address || !remark) {
+          alert('请完整填写任务信息');
+          return;
+        }
+        if (!Number.isFinite(pay) || pay <= 0) {
+          alert('请输入有效时薪');
+          return;
+        }
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+          alert('请输入有效经纬度');
+          return;
+        }
+
+        const newTask = {
+          id: createId(),
+          title,
+          subject,
+          grade,
+          district,
+          pay,
+          address,
+          status: '未接',
+          createdAt: formatDate(new Date()),
+          takenBy: '',
+          remark,
+          lat,
+          lng
+        };
+
+        state.tasks.unshift(newTask);
+        setTasks(state.tasks);
+        renderFilterOptions();
+        applyFilters();
+        renderAdminTable();
+        clearAdminForm();
+        alert('发布成功');
+      }
+
+      function clearAdminForm() {
+        els.adminTitle.value = '';
+        els.adminSubject.value = '';
+        els.adminGrade.value = '';
+        els.adminDistrict.value = '';
+        els.adminPay.value = '';
+        els.adminAddress.value = '';
+        els.adminLat.value = '';
+        els.adminLng.value = '';
+        els.adminRemark.value = '';
+      }
+
+      function handleAdminTableClick(e) {
+        const deleteBtn = e.target.closest('.delete-task-btn');
+        const resetBtn = e.target.closest('.reset-task-btn');
+
+        if (deleteBtn) {
+          const id = deleteBtn.dataset.id;
+          const task = state.tasks.find(t => t.id === id);
+          if (!task) return;
+          if (!confirm('确认删除任务：“' + task.title + '”？')) return;
+
+          state.tasks = state.tasks.filter(t => t.id !== id);
+          if (state.activeTaskId === id) state.activeTaskId = null;
+          setTasks(state.tasks);
+          renderFilterOptions();
+          applyFilters();
+          renderAdminTable();
+          return;
+        }
+
+        if (resetBtn) {
+          const id = resetBtn.dataset.id;
+          const task = state.tasks.find(t => t.id === id);
+          if (!task) return;
+
+          task.status = '未接';
+          task.takenBy = '';
+          setTasks(state.tasks);
+          applyFilters();
+          renderAdminTable();
+          alert('已重置为未接单');
+        }
+      }
+
+      function locateMe() {
+        if (!navigator.geolocation) {
+          alert('当前浏览器不支持定位功能');
+          return;
+        }
+
+        els.locationStatus.textContent = '我的位置：获取中...';
+
+        navigator.geolocation.getCurrentPosition(
+          function (position) {
+            updateMyLocation(position);
+            state.map.flyTo([state.myLocation.lat, state.myLocation.lng], 15, { duration: 0.8 });
+            if (state.myLocationMarker) {
+              state.myLocationMarker.openPopup();
+            }
+          },
+          function (error) {
+            els.locationStatus.textContent = '我的位置：获取失败';
+            alert(getGeolocationErrorMessage(error));
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 5000
+          }
+        );
+      }
+
+      function toggleTracking() {
+        if (!navigator.geolocation) {
+          alert('当前浏览器不支持定位功能');
+          return;
+        }
+
+        if (state.isTracking) {
+          if (state.watchId !== null) {
+            navigator.geolocation.clearWatch(state.watchId);
+          }
+          state.watchId = null;
+          state.isTracking = false;
+          renderLocationStatus();
+          clearLines();
+          alert('已关闭实时定位');
+          return;
+        }
+
+        els.locationStatus.textContent = '我的位置：实时定位开启中...';
+
+        state.watchId = navigator.geolocation.watchPosition(
+          function (position) {
+            updateMyLocation(position);
+          },
+          function (error) {
+            state.isTracking = false;
+            if (state.watchId !== null) {
+              navigator.geolocation.clearWatch(state.watchId);
+            }
+            state.watchId = null;
+            renderLocationStatus();
+            alert(getGeolocationErrorMessage(error));
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 3000
+          }
+        );
+
+        state.isTracking = true;
+        renderLocationStatus();
+      }
+
+      function updateMyLocation(position) {
+        state.myLocation = {
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          accuracy: position.coords.accuracy || 0
+        };
+        renderLocationStatus();
+        renderTaskList(state.filteredTasks);
+        renderMapMarkers(state.filteredTasks);
+      }
+
+      function fitAllOnMap() {
+        const latlngs = [];
+
+        state.filteredTasks.forEach(task => {
+          latlngs.push([task.lat, task.lng]);
+        });
+
+        if (state.myLocation) {
+          latlngs.push([state.myLocation.lat, state.myLocation.lng]);
+        }
+
+        if (!latlngs.length) {
+          alert('当前没有可显示的点位');
+          return;
+        }
+
+        const bounds = L.latLngBounds(latlngs);
+        state.map.fitBounds(bounds, { padding: [40, 40] });
+      }
+
+      function getGeolocationErrorMessage(error) {
+        if (!error) return '定位失败';
+        switch (error.code) {
+          case 1: return '定位失败：你拒绝了位置访问权限，请允许浏览器获取位置。';
+          case 2: return '定位失败：当前无法获取位置信息。';
+          case 3: return '定位失败：获取位置超时，请稍后重试。';
+          default: return '定位失败：未知错误。';
+        }
+      }
+
+      function getDistanceMeters(lat1, lng1, lat2, lng2) {
+        const toRad = Math.PI / 180;
+        const dLat = (lat2 - lat1) * toRad;
+        const dLng = (lng2 - lng1) * toRad;
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) *
+          Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return 6371000 * c;
+      }
+
+      function formatDistance(meters) {
+        if (!Number.isFinite(meters)) return '未知';
+        if (meters < 1000) return Math.round(meters) + '米';
+        return (meters / 1000).toFixed(2) + '公里';
+      }
+
+      function formatDate(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        const hh = String(date.getHours()).padStart(2, '0');
+        const mm = String(date.getMinutes()).padStart(2, '0');
+        return y + '-' + m + '-' + d + ' ' + hh + ':' + mm;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function bindEvents() {
+        els.applyFilterBtn.addEventListener('click', applyFilters);
+        els.resetFilterBtn.addEventListener('click', resetFilters);
+
+        [els.keyword, els.subject, els.grade, els.district, els.statusFilter].forEach(el => {
+          el.addEventListener('change', applyFilters);
+        });
+        els.keyword.addEventListener('input', applyFilters);
+
+        els.minPay.addEventListener('input', function () {
+          if (Number(els.minPay.value) > Number(els.maxPay.value)) {
+            els.minPay.value = els.maxPay.value;
+          }
+          renderSalaryRange();
+          applyFilters();
+        });
+
+        els.maxPay.addEventListener('input', function () {
+          if (Number(els.maxPay.value) < Number(els.minPay.value)) {
+            els.maxPay.value = els.minPay.value;
+          }
+          renderSalaryRange();
+          applyFilters();
+        });
+
+        els.taskList.addEventListener('click', handleTaskListActions);
+
+        els.loginBtn.addEventListener('click', () => openAuthModal('loginPanel'));
+        els.logoutBtn.addEventListener('click', logout);
+        els.closeAuthModalBtn.addEventListener('click', closeAuthModal);
+        els.submitAuthBtn.addEventListener('click', submitAuth);
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchAuthTab(btn.dataset.tab));
+        });
+
+        els.adminBtn.addEventListener('click', openAdminModal);
+        els.closeAdminModalBtn.addEventListener('click', closeAdminModal);
+        els.closeAdminFooterBtn.addEventListener('click', closeAdminModal);
+        els.addTaskBtn.addEventListener('click', addTaskFromAdmin);
+        els.clearAdminFormBtn.addEventListener('click', clearAdminForm);
+        els.adminTaskTableBody.addEventListener('click', handleAdminTableClick);
+
+        els.locateMeBtn.addEventListener('click', locateMe);
+        els.toggleTrackingBtn.addEventListener('click', toggleTracking);
+        els.showAllOnMapBtn.addEventListener('click', fitAllOnMap);
+        els.drawLinesBtn.addEventListener('click', drawLinesToTasks);
+        els.clearLinesBtn.addEventListener('click', clearLines);
+
+        els.reloadTasksBtn.addEventListener('click', function () {
+          reloadTasksFromStorage({ keepActive: true });
+        });
+
+        els.authModal.addEventListener('click', function (e) {
+          if (e.target === els.authModal) closeAuthModal();
+        });
+        els.adminModal.addEventListener('click', function (e) {
+          if (e.target === els.adminModal) closeAdminModal();
+        });
+      }
+
+      function init() {
+        initStorage();
+        state.tasks = getTasks();
+        state.currentUser = getCurrentUser();
+
+        renderUserState();
+        renderLocationStatus();
+        renderSalaryRange();
+        renderFilterOptions();
+        initMap();
+        bindEvents();
+        bindStorageSync();
+        applyFilters();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
